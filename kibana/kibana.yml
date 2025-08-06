@@ -1,0 +1,12 @@
+server.host: "0.0.0.0"
+
+elasticsearch.hosts: ["http://elasticsearch:9200"]
+
+# Disable security features since xpack.security.enabled=false in your stack
+xpack.security.enabled: false
+
+# Encryption key for saved objects (use the same as in docker-compose env)
+xpack.encryptedSavedObjects.encryptionKey: "microservices-key-32-chars-long"
+
+# Logging level (optional)
+logging.verbose: false

@@ -1,0 +1,117 @@
+version: '3.8'
+
+services:
+    elasticsearch:
+        image: elasticsearch:8.11.0
+        container_name: elasticsearch
+        environment:
+            - node.name=elasticsearch
+            - cluster.name=microservices-elk
+            - discovery.type=single-node
+            - bootstrap.memory_lock=true
+            - "ES_JAVA_OPTS=-Xms2g -Xmx2g"
+            - xpack.security.enabled=false
+            - xpack.security.enrollment.enabled=false
+            - xpack.security.http.ssl.enabled=false
+            - xpack.security.transport.ssl.enabled=false
+            - action.destructive_requires_name=false
+            - cluster.routing.allocation.disk.threshold_enabled=false
+        ulimits:
+            memlock:
+                soft: -1
+                hard: -1
+        volumes:
+            - elasticsearch_data:/usr/share/elasticsearch/data
+        ports:
+            - "9200:9200"
+            - "9300:9300"
+        networks:
+            - microservices-elk
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+            interval: 30s
+            timeout: 10s
+            retries: 5
+            start_period: 60s
+
+    logstash:
+        image: logstash:8.11.0
+        container_name: logstash
+        environment:
+            - LS_JAVA_OPTS=-Xmx1g -Xms1g
+            - PIPELINE_WORKERS=4
+            - PIPELINE_BATCH_SIZE=500
+            - PIPELINE_BATCH_DELAY=50
+            - QUEUE_TYPE=memory
+            - XPACK_MONITORING_ENABLED=false
+        volumes:
+            - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+            - ./logstash/pipeline/microservices.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+            - logstash_data:/usr/share/logstash/data
+        ports:
+            - "5044:5044"   # Beats input
+            - "5000:5000"   # TCP JSON input for apps
+            - "9600:9600"   # Monitoring API
+        networks:
+            - microservices-elk
+        depends_on:
+            elasticsearch:
+                condition: service_healthy
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:9600 || exit 1"]
+            interval: 30s
+            timeout: 10s
+            retries: 5
+
+    kibana:
+        image: kibana:8.11.0
+        container_name: kibana
+        environment:
+            - SERVERNAME=kibana
+            - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+            - XPACK_SECURITY_ENABLED=false
+            - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=microservices-key-32-chars-long
+        volumes:
+            - /c/Users/Prabin/Desktop/elk-poc/kibana/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
+            - kibana_data:/usr/share/kibana/data
+        ports:
+            - "5601:5601"
+        networks:
+            - microservices-elk
+        depends_on:
+            elasticsearch:
+                condition: service_healthy
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:5601/api/status || exit 1"]
+            interval: 30s
+            timeout: 10s
+            retries: 5
+
+    redis:
+        image: redis:7-alpine
+        container_name: redis
+        ports:
+            - "6379:6379"
+        networks:
+            - microservices-elk
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 30s
+            timeout: 3s
+            retries: 5
+
+networks:
+    microservices-elk:
+        driver: bridge
+
+volumes:
+    elasticsearch_data:
+        driver: local
+    kibana_data:
+        driver: local
+    logstash_data:
+        driver: local
