@@ -1,12 +1,20 @@
 server.host: "0.0.0.0"
+server.port: 5601
 
 elasticsearch.hosts: ["http://elasticsearch:9200"]
 
 # Disable security features since xpack.security.enabled=false in your stack
 xpack.security.enabled: false
 
-# Encryption key for saved objects (use the same as in docker-compose env)
-xpack.encryptedSavedObjects.encryptionKey: "microservices-key-32-chars-long"
+# Encryption key for saved objects - 32 characters minimum required
+xpack.encryptedSavedObjects.encryptionKey: "K8m2N9pQ4rS7vX1zB5cE6fH3jL0nR4wY"
 
-# Logging level (optional)
+# Logging configuration
 logging.verbose: false
+logging.dest: stdout
+logging.silent: false
+logging.quiet: false
+
+# Server configuration
+server.name: "kibana"
+server.shutdownTimeout: "5s"

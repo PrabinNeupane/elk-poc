@@ -1,0 +1,11 @@
+http.host: "0.0.0.0"
+xpack.monitoring.enabled: false
+xpack.monitoring.elasticsearch.hosts: ["http://elasticsearch:9200"]
+
+# Add encryption key if using encrypted saved objects features
+xpack.encryptedSavedObjects.encryptionKey: "K7mN9pR2vX8qA1zB5cD6fG3hJ0sL4wY7"
+
+# Pipeline settings
+pipeline.workers: 2
+pipeline.batch.size: 125
+pipeline.batch.delay: 50
